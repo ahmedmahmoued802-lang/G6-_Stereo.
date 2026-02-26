@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>G6 Stereo - Prof. Ahmed Eltaher Mekky</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/3Dmol/2.0.4/3Dmol-min.js"></script>
+    <style>
+        :root { --primary: #38bdf8; --bg: #0b121e; --card: rgba(30, 41, 59, 0.7); }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg); color: white; margin: 0; overflow-x: hidden; position: relative; }
+        
+        body::before {
+            content: ""; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(56, 189, 248, 0.05) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(56, 189, 248, 0.05) 0%, transparent 20%);
+            z-index: -1;
+        }
+        .bg-shapes {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; opacity: 0.15;
+            background: url('https://www.transparenttextures.com/patterns/carbon-fibre.png');
+            pointer-events: none;
+        }
+        
+        .am-signature { position: absolute; top: 20px; left: 20px; font-weight: bold; color: var(--primary); opacity: 0.5; font-size: 18px; letter-spacing: 2px; }
+
+        #home-page { padding: 40px 20px; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+        .app-header { text-align: center; margin-bottom: 30px; }
+        .app-title { font-size: 50px; color: var(--primary); margin: 0; text-shadow: 0 0 20px rgba(56, 189, 248, 0.4); font-weight: 800; }
+        .prof-name { font-size: 20px; color: #94a3b8; margin-top: 5px; font-style: italic; }
+
+        .search-container { width: 100%; max-width: 500px; margin-bottom: 30px; display: flex; gap: 8px; z-index: 10; }
+        .search-input { flex-grow: 1; padding: 12px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: white; outline: none; }
+        .search-btn { padding: 0 20px; border-radius: 8px; border: none; background: #10b981; color: white; cursor: pointer; font-weight: bold; }
+
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; width: 100%; max-width: 1000px; }
+        .mol-card { background: var(--card); padding: 25px; border-radius: 12px; text-align: center; cursor: pointer; transition: 0.3s; border: 1px solid #1e293b; backdrop-filter: blur(5px); }
+        .mol-card:hover { border-color: var(--primary); transform: translateY(-5px); }
+        .mol-emoji { font-size: 40px; display: block; margin-bottom: 10px; }
+
+        #view-page { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; background: #000; display: none; z-index: 1000; }
+        
+        .controls-overlay { position: absolute; top: 15px; right: 15px; z-index: 2000; }
+        .back-btn { background: rgba(220, 38, 38, 0.9); color: white; border: none; padding: 10px 18px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+
+        .info-toggle-btn {
+            position: absolute; bottom: 60px; right: 60px; z-index: 2000;
+            background: #10b981; color: white; border: none; padding: 12px 24px;
+            border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+        }
+
+        .vsepr-info { 
+            position: absolute; 
+            bottom: 120px; 
+            right: 60px;   
+            width: 260px; 
+            background: rgba(15, 23, 42, 0.98); backdrop-filter: blur(15px); 
+            padding: 15px; 
+            border-radius: 12px; border: 2px solid var(--primary); 
+            z-index: 1999; 
+            display: none; 
+            box-shadow: 0 15px 50px rgba(0,0,0,0.8);
+        }
+        .vsepr-info h4 { margin: 0 0 8px 0; color: var(--primary); border-bottom: 1px solid #334155; padding-bottom: 5px; font-size: 16px; }
+        .label { color: #94a3b8; font-weight: bold; display: block; font-size: 11px; }
+        .value { display: block; margin-bottom: 6px; font-size: 14px; line-height: 1.3; }
+
+        #container3d { width: 100%; height: 100%; z-index: 1; }
+    </style>
+</head>
+<body>
+
+<div class="bg-shapes"></div>
+<div class="am-signature">A.M</div>
+
+<div id="home-page">
+    <div class="app-header">
+        <h1 class="app-title">G6 Stereo</h1>
+        <div class="prof-name">Prof. Ahmed Eltaher Mekky</div>
+    </div>
+    
+    <div class="search-container">
+        <input type="text" id="mainSearch" class="search-input" placeholder="Search in English (e.g., Propane, Caffeine)...">
+        <button class="search-btn" onclick="executeSearch()">Search 🔍</button>
+    </div>
+
+    <div class="grid" id="molGrid"></div>
+</div>
+
+<div id="view-page">
+    <div class="controls-overlay">
+        <button class="back-btn" onclick="closePage()">✕ Close</button>
+    </div>
+    
+    <button class="info-toggle-btn" onclick="toggleInfo()">ℹ️ Show Info</button>
+
+    <div id="container3d" onmousedown="stopMoleculeSpin()" ontouchstart="stopMoleculeSpin()"></div>
+    
+    <div id="vseprBox" class="vsepr-info">
+        <h4 id="m-name">اسم الجزيء</h4>
+        <div><span class="label">الصيغة / Formula:</span> <span id="m-formula" class="value"></span></div>
+        <div><span class="label">الشكل / VSEPR Shape:</span> <span id="m-shape" class="value" style="color: #fbbf24;"></span></div>
+        <div><span class="label">الزاوية / Bond Angle:</span> <span id="m-angle" class="value"></span></div>
+        <div id="m-desc" style="margin-top: 8px; font-style: italic; color: #cbd5e1; font-size: 12px; border-top: 1px solid #334155; padding-top: 5px;"></div>
+    </div>
+</div>
+
+<script>
+    const molsData = [
+        {id: 'Methane', name: 'الميثان', emoji: '🧊', f: 'CH<sub>4</sub>', shape: 'Tetrahedral', angle: '109.5°', d: 'أربعة أزواج رابطة حول الكربون.'},
+        {id: 'Water', name: 'الماء', emoji: '💧', f: 'H<sub>2</sub>O', shape: 'Bent', angle: '104.5°', d: 'زوجان رابطان وزوجان وحيدان.'},
+        {id: 'Ammonia', name: 'الأمونيا', emoji: '☁️', f: 'NH<sub>3</sub>', shape: 'Trigonal Pyramidal', angle: '107.3°', d: 'ثلاثة أزواج رابطة وزوج وحيد.'},
+        {id: 'Carbon dioxide', name: 'ثاني أكسيد الكربون', emoji: '💨', f: 'CO<sub>2</sub>', shape: 'Linear', angle: '180°', d: 'روابط ثنائية بدون أزواج وحيدة.'},
+        {id: 'Benzene', name: 'البنزين', emoji: '🌀', f: 'C<sub>6</sub>H<sub>6</sub>', shape: 'Trigonal Planar (at C)', angle: '120°', d: 'كل ذرة كربون لها تهجين sp2.'},
+        {id: 'Ethane', name: 'الإيثان', emoji: '⚡', f: 'C<sub>2</sub>H<sub>6</sub>', shape: 'Tetrahedral (at C)', angle: '109.5°', d: 'روابط أحادية سيجما.'}
+    ];
+
+    window.onload = () => {
+        const grid = document.getElementById('molGrid');
+        molsData.forEach(m => {
+            const div = document.createElement('div');
+            div.className = 'mol-card';
+            div.innerHTML = `<span class="mol-emoji">${m.emoji}</span><h3>${m.name}</h3>`;
+            div.onclick = () => openMolecule(m);
+            grid.appendChild(div);
+        });
+    };
+
+    let viewer = null;
+
+    function openMolecule(molObj) {
+        document.getElementById('m-name').innerText = molObj.name;
+        document.getElementById('m-formula').innerHTML = molObj.f || "..."; // تم تغيير innerText إلى innerHTML لدعم <sub>
+        document.getElementById('m-shape').innerText = molObj.shape;
+        document.getElementById('m-angle').innerText = molObj.angle;
+        document.getElementById('m-desc').innerText = molObj.d || "";
+        document.getElementById('vseprBox').style.display = 'none'; 
+        document.getElementById('view-page').style.display = 'block';
+
+        if (!viewer) {
+            viewer = $3Dmol.createViewer("container3d", {backgroundColor: "black"});
+        }
+        
+        fetch(`https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/${encodeURIComponent(molObj.id)}/record/SDF/?record_type=3d`)
+            .then(res => res.text())
+            .then(data => {
+                viewer.clear();
+                viewer.addModel(data, "sdf");
+                viewer.setStyle({}, {sphere:{radius:0.4, colorscheme:'Jmol'}, stick:{radius:0.15, colorscheme:'Jmol'}});
+                viewer.zoomTo();
+                viewer.render();
+                viewer.spin("y", 1);
+            });
+    }
+
+    function toggleInfo() {
+        const box = document.getElementById('vseprBox');
+        if (box.style.display === 'none' || box.style.display === '') {
+            box.style.display = 'block';
+        } else {
+            box.style.display = 'none';
+        }
+    }
+
+    function stopMoleculeSpin() {
+        if (viewer) {
+            viewer.spin(false);
+        }
+    }
+
+    function closePage() {
+        document.getElementById('view-page').style.display = 'none';
+        if(viewer) viewer.spin(false);
+    }
+
+    function formatFormula(text) {
+        return text.replace(/(\d+)/g, '<sub>$1</sub>');
+    }
+
+    function executeSearch() {
+        let q = document.getElementById('mainSearch').value.trim();
+        if(!q) return;
+
+        const local = molsData.find(m => m.id.toLowerCase() === q.toLowerCase());
+        if (local) {
+            openMolecule(local);
+        } else {
+            fetch(`https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/${encodeURIComponent(q)}/property/MolecularFormula/JSON`)
+            .then(r => r.json())
+            .then(json => {
+                const formula = json.PropertyTable.Properties[0].MolecularFormula;
+                let shape = "معقد / Complex";
+                let angle = "متغير / Variable";
+                let desc = "جزيء متعدد المراكز الهندسية.";
+
+                if(formula === "BF3") { shape = "Trigonal Planar"; angle = "120°"; desc = "أزواج رابطة فقط (AX3)."; }
+                else if(formula === "SF6") { shape = "Octahedral"; angle = "90°"; desc = "ستة أزواج رابطة (AX6)."; }
+                else if(formula === "PCl5") { shape = "Trigonal Bipyramidal"; angle = "90°, 120°"; }
+                else if(formula === "CH4" || formula === "CCl4") { shape = "Tetrahedral"; angle = "109.5°"; }
+
+                openMolecule({ id: q, name: q, f: formatFormula(formula), shape: shape, angle: angle, d: desc });
+            })
+            .catch(() => {
+                openMolecule({ id: q, name: q, f: "N/A", shape: "غير متوفر", angle: "N/A", d: "تأكد من كتابة الاسم بالإنجليزية بشكل صحيح." });
+            });
+        }
+    }
+</script>
+</body>
+</html>
